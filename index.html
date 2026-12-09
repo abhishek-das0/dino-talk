@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dino Tap & Talk</title>
+  <style>
+    :root {
+      --bg: #f0fdf4;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #16a34a;
+      --accent-dark: #15803d;
+      --game: #7c3aed;
+      --shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.1);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 2px solid #dcfce7;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .title-wrap { display: flex; align-items: center; gap: 12px; }
+    .title-wrap span { font-size: 36px; }
+    .title-wrap h1 { margin: 0; font-size: 1.5rem; color: #14532d; }
+    .title-wrap p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-green { background: var(--accent); color: #fff; }
+    .btn-green:hover { background: var(--accent-dark); }
+    .btn-purple { background: var(--game); color: #fff; }
+    .btn-light { background: #e2e8f0; color: #1e293b; }
+
+    main {
+      max-width: 1040px;
+      margin: 24px auto;
+      padding: 0 20px 60px;
+    }
+
+    .game-banner {
+      background: #f5f3ff;
+      border: 2px solid #c4b5fd;
+      border-radius: 18px;
+      padding: 18px 22px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .game-banner.hidden { display: none; }
+    .game-prompt { font-size: 1.3rem; font-weight: 900; color: #4c1d95; }
+
+    .dino-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 22px;
+    }
+
+    .dino-card {
+      background: var(--card);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      text-align: center;
+      padding-bottom: 18px;
+    }
+    .dino-card:hover {
+      transform: translateY(-5px);
+      border-color: #86efac;
+    }
+    .dino-card.speaking {
+      border-color: var(--accent);
+      background: #f0fdf4;
+      transform: scale(1.03);
+    }
+    .dino-card.correct-pick {
+      border-color: #16a34a;
+      background: #dcfce7;
+    }
+    .dino-card.wrong-pick {
+      border-color: #ef4444;
+      background: #fee2e2;
+    }
+
+    .dino-art {
+      height: 175px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 86px;
+      position: relative;
+      overflow: hidden;
+    }
+    .dino-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .dino-name {
+      font-size: 1.35rem;
+      font-weight: 900;
+      margin: 14px 10px 4px;
+      color: #0f172a;
+    }
+    .dino-hint {
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-wrap">
+      <span>🦖</span>
+      <div>
+        <h1>Dino Tap & Talk</h1>
+        <p>Tap a dinosaur to hear its name!</p>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-purple" id="gameModeBtn" onclick="toggleGameMode()">🎮 Listen & Find Game</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="game-banner hidden" id="gameBanner">
+      <div>
+        <div class="game-prompt" id="gamePromptText">Tap: Tyrannosaurus Rex!</div>
+        <div style="font-size: 0.95rem; color: #5b21b6; font-weight: 700;" id="gameScoreText">Score: 0</div>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-green" onclick="repeatTarget()">🔊 Say Again</button>
+        <button class="btn btn-light" onclick="toggleGameMode()">Exit Game</button>
+      </div>
+    </div>
+
+    <div class="dino-grid" id="dinoGrid"></div>
+  </main>
+
+  <script>
+    // If you upload stock photos to a `dinos/` folder in this repo, update `img` to e.g. "dinos/trex.jpg".
+    const DINOSAURS = [
+      { id: "trex", name: "Tyrannosaurus Rex", speak: "Tie-ran-oh-sore-us Rex!", fact: "Big strong jaws and tiny arms.", emoji: "🦖", bg: "#fef3c7", img: null },
+      { id: "triceratops", name: "Triceratops", speak: "Try-ser-ah-tops!", fact: "Three horns on its face and a big frill.", emoji: "🦕", bg: "#dcfce7", img: null },
+      { id: "stegosaurus", name: "Stegosaurus", speak: "Steg-oh-sore-us!", fact: "Big plates on its back and tail spikes.", emoji: "🦎", bg: "#e0f2fe", img: null },
+      { id: "brachiosaurus", name: "Brachiosaurus", speak: "Brack-ee-oh-sore-us!", fact: "Super long neck to reach high leaves.", emoji: "🦕", bg: "#fae8ff", img: null },
+      { id: "velociraptor", name: "Velociraptor", speak: "Vel-oss-ih-rap-tor!", fact: "Fast and clever with feathers.", emoji: "🦖", bg: "#ffedd5", img: null },
+      { id: "ankylosaurus", name: "Ankylosaurus", speak: "An-kyle-oh-sore-us!", fact: "Tough armor and a club on its tail.", emoji: "🐢", bg: "#f1f5f9", img: null },
+      { id: "pterodactyl", name: "Pterodactyl", speak: "Ter-oh-dak-til!", fact: "Flew high in the sky with wide wings.", emoji: "🦅", bg: "#e0e7ff", img: null },
+      { id: "spinosaurus", name: "Spinosaurus", speak: "Spy-noh-sore-us!", fact: "Had a big sail on its back and loved water.", emoji: "🐊", bg: "#ccfbf1", img: null }
+    ];
+
+    let gameMode = false;
+    let targetDino = null;
+    let gameScore = 0;
+
+    function speakText(text, cardEl = null) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 0.85;
+      utter.pitch = 1.12;
+
+      if (cardEl) {
+        cardEl.classList.add("speaking");
+        utter.onend = () => cardEl.classList.remove("speaking");
+        utter.onerror = () => cardEl.classList.remove("speaking");
+      }
+      window.speechSynthesis.speak(utter);
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("dinoGrid");
+      grid.innerHTML = "";
+      DINOSAURS.forEach(dino => {
+        const card = document.createElement("div");
+        card.className = "dino-card";
+        card.id = `card-${dino.id}`;
+        card.onclick = () => handleCardTap(dino, card);
+
+        const mediaHtml = dino.img
+          ? `<img src="${dino.img}" alt="${dino.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">${dino.emoji}</span>`
+          : `<span>${dino.emoji}</span>`;
+
+        card.innerHTML = `
+          <div class="dino-art" style="background:${dino.bg};">${mediaHtml}</div>
+          <div class="dino-name">${dino.name}</div>
+          <div class="dino-hint">🔊 Tap to hear name</div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function handleCardTap(dino, cardEl) {
+      if (!gameMode) {
+        speakText(`${dino.speak} ${dino.fact}`, cardEl);
+        return;
+      }
+
+      document.querySelectorAll(".dino-card").forEach(c => c.classList.remove("correct-pick", "wrong-pick"));
+      if (targetDino && dino.id === targetDino.id) {
+        gameScore++;
+        cardEl.classList.add("correct-pick");
+        document.getElementById("gameScoreText").textContent = `Score: ${gameScore}`;
+        speakText(`Yay! That is ${dino.speak}`, cardEl);
+        setTimeout(pickNewRound, 1400);
+      } else {
+        cardEl.classList.add("wrong-pick");
+        speakText(`That is ${dino.speak} Try finding ${targetDino.speak}`);
+      }
+    }
+
+    function toggleGameMode() {
+      gameMode = !gameMode;
+      gameScore = 0;
+      document.getElementById("gameScoreText").textContent = "Score: 0";
+      document.getElementById("gameBanner").classList.toggle("hidden", !gameMode);
+      document.querySelectorAll(".dino-card").forEach(c => c.classList.remove("correct-pick", "wrong-pick"));
+      if (gameMode) pickNewRound();
+    }
+
+    function pickNewRound() {
+      document.querySelectorAll(".dino-card").forEach(c => c.classList.remove("correct-pick", "wrong-pick"));
+      targetDino = DINOSAURS[Math.floor(Math.random() * DINOSAURS.length)];
+      document.getElementById("gamePromptText").textContent = `Tap: ${targetDino.name}!`;
+      speakText(`Can you tap ${targetDino.speak}`);
+    }
+
+    function repeatTarget() {
+      if (targetDino) speakText(`Tap ${targetDino.speak}`);
+    }
+
+    renderGrid();
+  </script>
+</body>
+</html>
