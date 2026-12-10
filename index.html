@@ -54,6 +54,17 @@
       font-size: 0.92rem;
     }
 
+    .voice-select {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid #cbd5e1;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #1e293b;
+      background: #ffffff;
+      max-width: 210px;
+    }
+
     .btn {
       border: none;
       border-radius: 14px;
@@ -211,6 +222,7 @@
     </div>
     <div class="controls">
       <span class="count-pill" id="dinoCountPill">0 Dinosaurs</span>
+      <select id="voiceSelect" class="voice-select" onchange="onVoiceChange()" title="Choose Voice"></select>
       <button class="btn btn-light" onclick="shuffleDinos()">🔀 Mix Order</button>
       <button class="btn btn-purple" id="gameModeBtn" onclick="toggleGameMode()">🎮 Listen & Find Game</button>
     </div>
@@ -244,61 +256,12 @@
 
   <script src="dinos-data.js?v=2"></script>
   <script>
-    const US_PRONUNCIATIONS = {
-      "Tyrannosaurus Rex": "tie ran oh SORE us rex",
-      "Triceratops": "try SAIR ah tops",
-      "Stegosaurus": "steg oh SORE us",
-      "Brachiosaurus": "brack ee oh SORE us",
-      "Velociraptor": "vel oh SIP ter",
-      "Ankylosaurus": "ank uh loh SORE us",
-      "Pterodactyl": "tair oh DAK til",
-      "Spinosaurus": "spy noh SORE us",
-      "Diplodocus": "dip LOD oh kus",
-      "Parasaurolophus": "pair uh sor OL oh fus",
-      "Allosaurus": "al oh SORE us",
-      "Pachycephalosaurus": "pak ee sef uh loh SORE us",
-      "Apatosaurus": "uh pat oh SORE us",
-      "Iguanodon": "ig WAN oh don",
-      "Carnotaurus": "kar noh TORE us",
-      "Baryonyx": "bair ee ON iks",
-      "Giganotosaurus": "jig an oh toh SORE us",
-      "Therizinosaurus": "thair iz eye noh SORE us",
-      "Mosasaurus": "moh zuh SORE us",
-      "Plesiosaur": "PLEE zee oh sore",
-      "Compsognathus": "komp sog NAY thus",
-      "Gallimimus": "gal ih MY mus",
-      "Oviraptor": "oh vee RAP ter",
-      "Troodon": "TROH oh don",
-      "Corythosaurus": "koh RITH oh sore us",
-      "Pteranodon": "tuh RAN oh don",
-      "Dimetrodon": "dye MET roh don",
-      "Kentrosaurus": "ken troh SORE us",
-      "Amargasaurus": "uh mar guh SORE us",
-      "Argentinosaurus": "ar jen tee noh SORE us",
-      "Deinonychus": "dye NON ih kus",
-      "Utahraptor": "YOO tah rap ter",
-      "Microraptor": "my kroh RAP ter",
-      "Dilophosaurus": "dye loh foh SORE us",
-      "Ceratosaurus": "suh rat oh SORE us",
-      "Suchomimus": "soo koh MY mus",
-      "Majungasaurus": "muh jung guh SORE us",
-      "Torosaurus": "tor oh SORE us",
-      "Styracosaurus": "sty rak oh SORE us",
-      "Chasmosaurus": "kaz moh SORE us",
-      "Protoceratops": "proh toh SAIR ah tops",
-      "Psittacosaurus": "sit ak oh SORE us",
-      "Euoplocephalus": "yoo oh ploh SEF uh lus",
-      "Maiasaura": "my uh SORE uh",
-      "Edmontosaurus": "ed mon toh SORE us",
-      "Carcharodontosaurus": "kar kar oh don toh SORE us",
-      "Spinosaurus aegyptiacus": "spy noh SORE us ee jip TY uh kus",
-      "Quetzalcoatlus": "kweh tzal koh AT lus",
-      "Ichthyosaurus": "ik thee oh SORE us",
-      "Dreadnoughtus": "DRED nawt us",
-      "Plateosaurus": "plat ee oh SORE us",
-      "Coelophysis": "see loh FY sis",
-      "Stegoceras": "steg oh SAIR us",
-      "Prenocephale": "pree noh SEF uh lee"
+    // Only subtle spelling nudges where standard TTS occasionally misreads silent letters
+    const SPEAK_OVERRIDES = {
+      "Pterodactyl": "Terodactyl",
+      "Pteranodon": "Teranodon",
+      "Psittacosaurus": "Sitacosaurus",
+      "Quetzalcoatlus": "Kwetzalcoatlus"
     };
 
     const FALLBACK_DINOSAURS = [
@@ -327,27 +290,55 @@
     let currentModalDino = null;
     let preferredUsVoice = null;
 
-    function pickAmericanVoice() {
-      if (!("speechSynthesis" in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      preferredUsVoice =
-        voices.find(v => v.lang === "en-US" && /natural|enhanced|samantha|aria|guy|jenny/i.test(v.name)) ||
-        voices.find(v => v.lang === "en-US") ||
-        voices.find(v => /^en[-_]/i.test(v.lang)) ||
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const allVoices = window.speechSynthesis.getVoices() || [];
+      const select = document.getElementById("voiceSelect");
+      if (!allVoices.length) return;
+
+      // Filter to clean English voices (skip novelty effects like Albert/Boing/Zarvox)
+      const novelty = /albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox/i;
+      const cleanUsVoices = allVoices.filter(v => /^en[-_]US$/i.test(v.lang) && !novelty.test(v.name));
+      const listToShow = cleanUsVoices.length > 0 ? cleanUsVoices : allVoices.filter(v => /^en/i.test(v.lang));
+
+      select.innerHTML = "";
+      listToShow.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.name;
+        opt.textContent = v.name;
+        select.appendChild(opt);
+      });
+
+      // Prefer Google US English or Samantha (Enhanced) automatically
+      const best =
+        listToShow.find(v => /google us english/i.test(v.name)) ||
+        listToShow.find(v => /samantha \(enhanced\)/i.test(v.name)) ||
+        listToShow.find(v => /samantha|ava|allison|nora|jenny|aria|guy/i.test(v.name)) ||
+        listToShow[0] ||
         null;
-      return preferredUsVoice;
+
+      if (best) {
+        select.value = best.name;
+        preferredUsVoice = best;
+      }
+    }
+
+    function onVoiceChange() {
+      const selectedName = document.getElementById("voiceSelect").value;
+      const voices = window.speechSynthesis.getVoices() || [];
+      preferredUsVoice = voices.find(v => v.name === selectedName) || null;
+      if (preferredUsVoice) {
+        speakText("Tyrannosaurus Rex");
+      }
     }
 
     if ("speechSynthesis" in window) {
-      pickAmericanVoice();
-      window.speechSynthesis.onvoiceschanged = pickAmericanVoice;
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
     }
 
-    function getAmericanSpokenName(dino) {
-      if (US_PRONUNCIATIONS[dino.name]) return US_PRONUNCIATIONS[dino.name];
-      return dino.name
-        .replace(/saurus$/i, " sore us")
-        .replace(/ceratops$/i, " sair ah tops");
+    function getCleanSpokenName(dino) {
+      return SPEAK_OVERRIDES[dino.name] || dino.name;
     }
 
     function speakText(text, cardEl = null) {
@@ -355,11 +346,11 @@
       window.speechSynthesis.cancel();
 
       const utter = new SpeechSynthesisUtterance(text);
-      const voice = preferredUsVoice || pickAmericanVoice();
-      if (voice) utter.voice = voice;
+      if (!preferredUsVoice) populateVoices();
+      if (preferredUsVoice) utter.voice = preferredUsVoice;
       utter.lang = "en-US";
-      utter.rate = 0.9;
-      utter.pitch = 1.05;
+      utter.rate = 0.94;
+      utter.pitch = 1.0;
 
       if (cardEl) {
         cardEl.classList.add("speaking");
@@ -411,11 +402,11 @@
       document.getElementById("previewModal").classList.remove("hidden");
     }
 
-    // Step 2: Announce the name only when he or you taps "Say Name"
+    // Step 2: Announce the name when pressing "Say Name"
     function revealModalName() {
       if (!currentModalDino) return;
       document.getElementById("sayNameBtn").textContent = "🔊 Say Name Again";
-      speakText(getAmericanSpokenName(currentModalDino));
+      speakText(getCleanSpokenName(currentModalDino));
     }
 
     function closePreview() {
@@ -434,7 +425,7 @@
     }
 
     function handleCardTap(dino, cardEl, idx) {
-      const spokenName = getAmericanSpokenName(dino);
+      const spokenName = getCleanSpokenName(dino);
 
       if (!gameMode) {
         const bg = dino.bg || CARD_COLORS[idx % CARD_COLORS.length];
@@ -451,7 +442,7 @@
         setTimeout(pickNewRound, 1400);
       } else {
         cardEl.classList.add("wrong-pick");
-        const targetSpoken = getAmericanSpokenName(targetDino);
+        const targetSpoken = getCleanSpokenName(targetDino);
         speakText(`That is ${spokenName}. Try finding ${targetSpoken}`);
       }
     }
@@ -469,12 +460,12 @@
       document.querySelectorAll(".dino-card").forEach(c => c.classList.remove("correct-pick", "wrong-pick"));
       targetDino = activeDinos[Math.floor(Math.random() * activeDinos.length)];
       document.getElementById("gamePromptText").textContent = `Tap: ${targetDino.name}!`;
-      speakText(`Can you tap ${getAmericanSpokenName(targetDino)}`);
+      speakText(`Can you tap ${getCleanSpokenName(targetDino)}`);
     }
 
     function repeatTarget() {
       if (!targetDino) return;
-      speakText(`Tap ${getAmericanSpokenName(targetDino)}`);
+      speakText(`Tap ${getCleanSpokenName(targetDino)}`);
     }
 
     renderGrid();
