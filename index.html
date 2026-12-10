@@ -172,13 +172,13 @@
       background: #ffffff;
       border-radius: 26px;
       padding: 24px;
-      max-width: 560px;
+      max-width: 580px;
       width: 100%;
       text-align: center;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
     }
     .modal-stage {
-      height: 300px;
+      height: 310px;
       border-radius: 18px;
       padding: 14px;
       display: flex;
@@ -195,7 +195,7 @@
       object-fit: contain;
       border-radius: 12px;
     }
-    .modal-title { font-size: 1.7rem; font-weight: 900; margin: 0 0 14px; }
+    .modal-title { font-size: 1.7rem; font-weight: 900; margin: 0 0 16px; }
     .modal-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
   </style>
 </head>
@@ -206,7 +206,7 @@
       <span>🦖</span>
       <div>
         <h1>Dino Tap & Talk</h1>
-        <p>Tap any dinosaur picture to hear its name!</p>
+        <p>Tap a picture to zoom in, then press Say Name!</p>
       </div>
     </div>
     <div class="controls">
@@ -236,23 +236,80 @@
       <div class="modal-stage" id="modalStage"></div>
       <h2 class="modal-title" id="modalTitle"></h2>
       <div class="modal-actions">
-        <button class="btn btn-green" onclick="replayModalVoice()">🔊 Say Name Again</button>
+        <button class="btn btn-green" id="sayNameBtn" onclick="revealModalName()">🔊 Say Name</button>
         <button class="btn btn-light" onclick="closePreview()">Close</button>
       </div>
     </div>
   </div>
 
-  <script src="dinos-data.js?v=1"></script>
+  <script src="dinos-data.js?v=2"></script>
   <script>
+    const US_PRONUNCIATIONS = {
+      "Tyrannosaurus Rex": "tie ran oh SORE us rex",
+      "Triceratops": "try SAIR ah tops",
+      "Stegosaurus": "steg oh SORE us",
+      "Brachiosaurus": "brack ee oh SORE us",
+      "Velociraptor": "vel oh SIP ter",
+      "Ankylosaurus": "ank uh loh SORE us",
+      "Pterodactyl": "tair oh DAK til",
+      "Spinosaurus": "spy noh SORE us",
+      "Diplodocus": "dip LOD oh kus",
+      "Parasaurolophus": "pair uh sor OL oh fus",
+      "Allosaurus": "al oh SORE us",
+      "Pachycephalosaurus": "pak ee sef uh loh SORE us",
+      "Apatosaurus": "uh pat oh SORE us",
+      "Iguanodon": "ig WAN oh don",
+      "Carnotaurus": "kar noh TORE us",
+      "Baryonyx": "bair ee ON iks",
+      "Giganotosaurus": "jig an oh toh SORE us",
+      "Therizinosaurus": "thair iz eye noh SORE us",
+      "Mosasaurus": "moh zuh SORE us",
+      "Plesiosaur": "PLEE zee oh sore",
+      "Compsognathus": "komp sog NAY thus",
+      "Gallimimus": "gal ih MY mus",
+      "Oviraptor": "oh vee RAP ter",
+      "Troodon": "TROH oh don",
+      "Corythosaurus": "koh RITH oh sore us",
+      "Pteranodon": "tuh RAN oh don",
+      "Dimetrodon": "dye MET roh don",
+      "Kentrosaurus": "ken troh SORE us",
+      "Amargasaurus": "uh mar guh SORE us",
+      "Argentinosaurus": "ar jen tee noh SORE us",
+      "Deinonychus": "dye NON ih kus",
+      "Utahraptor": "YOO tah rap ter",
+      "Microraptor": "my kroh RAP ter",
+      "Dilophosaurus": "dye loh foh SORE us",
+      "Ceratosaurus": "suh rat oh SORE us",
+      "Suchomimus": "soo koh MY mus",
+      "Majungasaurus": "muh jung guh SORE us",
+      "Torosaurus": "tor oh SORE us",
+      "Styracosaurus": "sty rak oh SORE us",
+      "Chasmosaurus": "kaz moh SORE us",
+      "Protoceratops": "proh toh SAIR ah tops",
+      "Psittacosaurus": "sit ak oh SORE us",
+      "Euoplocephalus": "yoo oh ploh SEF uh lus",
+      "Maiasaura": "my uh SORE uh",
+      "Edmontosaurus": "ed mon toh SORE us",
+      "Carcharodontosaurus": "kar kar oh don toh SORE us",
+      "Spinosaurus aegyptiacus": "spy noh SORE us ee jip TY uh kus",
+      "Quetzalcoatlus": "kweh tzal koh AT lus",
+      "Ichthyosaurus": "ik thee oh SORE us",
+      "Dreadnoughtus": "DRED nawt us",
+      "Plateosaurus": "plat ee oh SORE us",
+      "Coelophysis": "see loh FY sis",
+      "Stegoceras": "steg oh SAIR us",
+      "Prenocephale": "pree noh SEF uh lee"
+    };
+
     const FALLBACK_DINOSAURS = [
-      { id: "trex", name: "Tyrannosaurus Rex", speak: "Tie-ran-oh-sore-us Rex!", emoji: "🦖", img: null },
-      { id: "triceratops", name: "Triceratops", speak: "Try-ser-ah-tops!", emoji: "🦕", img: null },
-      { id: "stegosaurus", name: "Stegosaurus", speak: "Steg-oh-sore-us!", emoji: "🦎", img: null },
-      { id: "brachiosaurus", name: "Brachiosaurus", speak: "Brack-ee-oh-sore-us!", emoji: "🦕", img: null },
-      { id: "velociraptor", name: "Velociraptor", speak: "Vel-oss-ih-rap-tor!", emoji: "🦖", img: null },
-      { id: "ankylosaurus", name: "Ankylosaurus", speak: "An-kyle-oh-sore-us!", emoji: "🐢", img: null },
-      { id: "pterodactyl", name: "Pterodactyl", speak: "Ter-oh-dak-til!", emoji: "🦅", img: null },
-      { id: "spinosaurus", name: "Spinosaurus", speak: "Spy-noh-sore-us!", emoji: "🐊", img: null }
+      { id: "trex", name: "Tyrannosaurus Rex", emoji: "🦖", img: null },
+      { id: "triceratops", name: "Triceratops", emoji: "🦕", img: null },
+      { id: "stegosaurus", name: "Stegosaurus", emoji: "🦎", img: null },
+      { id: "brachiosaurus", name: "Brachiosaurus", emoji: "🦕", img: null },
+      { id: "velociraptor", name: "Velociraptor", emoji: "🦖", img: null },
+      { id: "ankylosaurus", name: "Ankylosaurus", emoji: "🐢", img: null },
+      { id: "pterodactyl", name: "Pterodactyl", emoji: "🦅", img: null },
+      { id: "spinosaurus", name: "Spinosaurus", emoji: "🐊", img: null }
     ];
 
     const CARD_COLORS = [
@@ -268,14 +325,41 @@
     let targetDino = null;
     let gameScore = 0;
     let currentModalDino = null;
+    let preferredUsVoice = null;
+
+    function pickAmericanVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      preferredUsVoice =
+        voices.find(v => v.lang === "en-US" && /natural|enhanced|samantha|aria|guy|jenny/i.test(v.name)) ||
+        voices.find(v => v.lang === "en-US") ||
+        voices.find(v => /^en[-_]/i.test(v.lang)) ||
+        null;
+      return preferredUsVoice;
+    }
+
+    if ("speechSynthesis" in window) {
+      pickAmericanVoice();
+      window.speechSynthesis.onvoiceschanged = pickAmericanVoice;
+    }
+
+    function getAmericanSpokenName(dino) {
+      if (US_PRONUNCIATIONS[dino.name]) return US_PRONUNCIATIONS[dino.name];
+      return dino.name
+        .replace(/saurus$/i, " sore us")
+        .replace(/ceratops$/i, " sair ah tops");
+    }
 
     function speakText(text, cardEl = null) {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
 
       const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = 0.85;
-      utter.pitch = 1.12;
+      const voice = preferredUsVoice || pickAmericanVoice();
+      if (voice) utter.voice = voice;
+      utter.lang = "en-US";
+      utter.rate = 0.9;
+      utter.pitch = 1.05;
 
       if (cardEl) {
         cardEl.classList.add("speaking");
@@ -306,13 +390,15 @@
         card.innerHTML = `
           <div class="dino-art" style="background:${bg};">${mediaHtml}</div>
           <div class="dino-name">${dino.name}</div>
-          <div class="dino-hint">🔊 Tap to hear name</div>
+          <div class="dino-hint">🔍 Tap to zoom in</div>
         `;
         grid.appendChild(card);
       });
     }
 
+    // Step 1: Open zoomed picture quietly so he can look first
     function openPreview(dino, bg) {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       currentModalDino = dino;
       const stage = document.getElementById("modalStage");
       stage.style.background = bg || "#dcfce7";
@@ -321,19 +407,21 @@
         ? `<img src="${dino.img}" alt="${dino.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">${emoji}</span>`
         : `<span>${emoji}</span>`;
       document.getElementById("modalTitle").textContent = dino.name;
+      document.getElementById("sayNameBtn").textContent = "🔊 Say Name";
       document.getElementById("previewModal").classList.remove("hidden");
-      speakText(dino.speak || `${dino.name}!`);
+    }
+
+    // Step 2: Announce the name only when he or you taps "Say Name"
+    function revealModalName() {
+      if (!currentModalDino) return;
+      document.getElementById("sayNameBtn").textContent = "🔊 Say Name Again";
+      speakText(getAmericanSpokenName(currentModalDino));
     }
 
     function closePreview() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       document.getElementById("previewModal").classList.add("hidden");
       currentModalDino = null;
-    }
-
-    function replayModalVoice() {
-      if (currentModalDino) {
-        speakText(currentModalDino.speak || `${currentModalDino.name}!`);
-      }
     }
 
     function shuffleDinos() {
@@ -346,7 +434,7 @@
     }
 
     function handleCardTap(dino, cardEl, idx) {
-      const spokenName = dino.speak || `${dino.name}!`;
+      const spokenName = getAmericanSpokenName(dino);
 
       if (!gameMode) {
         const bg = dino.bg || CARD_COLORS[idx % CARD_COLORS.length];
@@ -363,8 +451,8 @@
         setTimeout(pickNewRound, 1400);
       } else {
         cardEl.classList.add("wrong-pick");
-        const targetSpoken = targetDino.speak || targetDino.name;
-        speakText(`That is ${spokenName} Try finding ${targetSpoken}`);
+        const targetSpoken = getAmericanSpokenName(targetDino);
+        speakText(`That is ${spokenName}. Try finding ${targetSpoken}`);
       }
     }
 
@@ -381,14 +469,12 @@
       document.querySelectorAll(".dino-card").forEach(c => c.classList.remove("correct-pick", "wrong-pick"));
       targetDino = activeDinos[Math.floor(Math.random() * activeDinos.length)];
       document.getElementById("gamePromptText").textContent = `Tap: ${targetDino.name}!`;
-      const targetSpoken = targetDino.speak || targetDino.name;
-      speakText(`Can you tap ${targetSpoken}`);
+      speakText(`Can you tap ${getAmericanSpokenName(targetDino)}`);
     }
 
     function repeatTarget() {
       if (!targetDino) return;
-      const targetSpoken = targetDino.speak || targetDino.name;
-      speakText(`Tap ${targetSpoken}`);
+      speakText(`Tap ${getAmericanSpokenName(targetDino)}`);
     }
 
     renderGrid();
