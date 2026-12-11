@@ -322,13 +322,6 @@ const DINOSAURS = [
     "img": "dinos/carcharodontosaurus.jpg"
   },
   {
-    "id": "spinosaurus-aegyptiacus",
-    "name": "Spinosaurus aegyptiacus",
-    "speak": "Spino-sore-us aegyptiacus!",
-    "emoji": "\ud83e\udd96",
-    "img": "dinos/spinosaurus-aegyptiacus.jpg"
-  },
-  {
     "id": "quetzalcoatlus",
     "name": "Quetzalcoatlus",
     "speak": "Quetzalcoatlus!",
